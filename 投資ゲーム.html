@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>投資家への道 - 株式シミュレーション</title>
+<style>
+:root{--bg:#0b1220;--panel:#131f33;--panel2:#1a2942;--text:#eef4ff;--muted:#9fb0c9;--line:#2a3b57;--green:#4ade80;--blue:#60a5fa;--gold:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#172b49 0,#0b1220 48%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1200px;margin:auto;padding:22px 15px 48px}.top{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
+h1{font-size:clamp(25px,4vw,38px);margin:0}.sub,.note{color:var(--muted)}.sub{margin:6px 0 0}.tag{border:1px solid #355078;border-radius:999px;padding:7px 12px;color:#c7dcff;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:20px 0}.card,.panel{background:linear-gradient(145deg,var(--panel),#101a2b);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 12px 28px #0002}
+.statlabel{font-size:12px;color:var(--muted)}.statvalue{font-size:clamp(19px,3vw,27px);font-weight:750;margin-top:5px;font-variant-numeric:tabular-nums}
+.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}.panel h2{font-size:18px;margin:0 0 12px}.panel h3{font-size:15px;margin:18px 0 9px}
+button,select,input{font:inherit}button{border:0;border-radius:9px;padding:9px 12px;font-weight:700;cursor:pointer;background:#315f9d;color:white}button.primary{background:linear-gradient(90deg,#2563eb,#0ea5e9)}button.secondary{background:#263750;color:#dce9fb}button.danger{background:#9f3047}button:disabled{opacity:.4;cursor:not-allowed}
+input[type=number],select{background:#0b1526;border:1px solid #3a4d6b;color:var(--text);padding:8px;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--muted);font-weight:600}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.company-list{max-height:620px;overflow:auto}.company-name{font-weight:750}.sector{font-size:11px;color:var(--muted)}.up{color:var(--green)}.down{color:var(--red)}.muted{color:var(--muted)}.note{font-size:12px;line-height:1.6}.event{background:#1d2c43;border:1px solid #39516f;padding:12px;border-radius:11px;margin:10px 0;line-height:1.55}.warning{border-color:#a94b58;background:#40202d}.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}.controls label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.history{max-height:220px;overflow:auto}.historyrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.bar input{max-width:150px}.badge{font-size:10px;padding:3px 6px;border-radius:20px;background:#263b58;color:#c5d8f3}.badge.dead{background:#592838;color:#ffc3ce}.portfolio{max-height:260px;overflow:auto}
+@media(max-width:800px){.stats{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}}@media(max-width:460px){.wrap{padding:15px 10px}.controls{grid-template-columns:1fr}table{font-size:12px}th,td{padding:7px 4px}}
+</style>
+</head>
+<body><div class="wrap">
+<div class="top"><div><h1>📈 投資家への道</h1><p class="sub">18社の架空企業に投資し、市場の変化を乗り越えよう。</p></div><span class="tag">MIXモード · 月次プレイ · 架空市場</span></div>
+<section class="panel" id="menuScreen" style="max-width:620px;margin:28px auto;text-align:center">
+ <h2 style="font-size:26px">🎮 投資家への道</h2>
+ <p class="note">プレイ方法を選んでください。</p>
+ <div class="actions" style="justify-content:center;margin-top:22px">
+  <button class="primary" id="newGameButton" style="font-size:18px;padding:13px 30px">最初から遊ぶ</button>
+  <button class="secondary" id="continueButton" style="font-size:18px;padding:13px 30px">続きから遊ぶ</button>
+ </div>
+ <p class="note" id="continueHint" style="margin-top:12px"></p>
+</section>
+<section class="panel" id="startScreen" hidden style="max-width:620px;margin:28px auto;text-align:center">
+ <h2 style="font-size:24px">🎯 新しいゲームの設定</h2>
+ <div style="margin:18px 0">
+  <label for="playerName" style="display:block;margin-bottom:8px;color:var(--muted)">ユーザー名（入力は任意）</label>
+  <input id="playerName" type="text" maxlength="24" placeholder="ユーザー名なしでも遊べます" style="width:min(100%,320px);padding:11px;text-align:center">
+ </div>
+ <p class="note">ゲームを始める前に、投資を終了する目標期間を選んでください。</p>
+ <div style="margin:22px 0">
+  <label for="startDuration" style="display:block;margin-bottom:10px;color:var(--muted)">投資終了までの期間</label>
+  <select id="startDuration" style="font-size:18px;padding:12px 18px;min-width:220px">
+   <option value="1">1年間</option><option value="5">5年間</option><option value="10">10年間</option><option value="20" selected>20年間</option>
+  </select>
+ </div>
+ <p class="note" id="startDurationInfo">選択した期間が終了すると、月次ターンを進められなくなります。</p>
+ <button class="secondary" id="backToMenu" style="margin-right:8px">戻る</button><button class="primary" id="startGame" style="font-size:17px;padding:12px 28px">この期間でゲーム開始</button>
+</section>
+<div id="gameContent" hidden>
+<div id="playerNameDisplay" hidden style="text-align:center;font-size:clamp(22px,3vw,30px);font-weight:800;margin:16px 0 4px;color:#dbeafe"></div>\n<div class="stats" id="statsPanel">
+ <div class="card"><div class="statlabel">総資産（現金＋株式評価額）</div><div class="statvalue" id="total">100,000円</div></div>
+ <div class="card"><div class="statlabel">運用損益</div><div class="statvalue" id="profit">±0円</div></div>
+ <div class="card"><div class="statlabel">経過期間</div><div class="statvalue" id="month">開始前</div></div>
+ <div class="card"><div class="statlabel">現金</div><div class="statvalue" id="cash">100,000円</div></div>
+ <div class="card"><div class="statlabel">累計配当金</div><div class="statvalue" id="dividends">0円</div></div>
+</div>
+<section class="panel" id="resultScreen" hidden style="margin-bottom:13px">
+ <h2>🏁 投資期間終了！最終結果</h2>
+ <div class="stats" style="margin:12px 0">
+  <div class="card"><div class="statlabel">最終的に稼いだ金額（運用損益）</div><div class="statvalue" id="finalProfit">±0円</div></div>
+  <div class="card"><div class="statlabel">最終総資産</div><div class="statvalue" id="finalTotal">100,000円</div></div>
+ </div>
+ <h3>📋 投資した会社一覧</h3>
+ <div id="investedCompanies" class="portfolio">投資した会社はありません。</div>
+ <div class="actions"><button class="primary" id="restartFromResult">もう一度遊ぶ</button></div>
+</section>
+<div class="layout" id="gameLayout">
+<section class="panel">
+ <h2>🏢 架空企業18社</h2>
+ <p class="note">企業を選び、株数を指定して購入・一部売却・全売却できます。株価はゲーム内で変動します。</p>
+ <div class="bar"><label class="note">取引株数 <input id="tradeQty" type="number" min="1" step="1" value="10"></label><button class="secondary" id="refresh">一覧を更新</button>
+ <label class="note">セーブデータ名 <input id="saveName" type="text" maxlength="30" value="マイセーブ" style="width:150px"></label><button class="secondary" id="save">セーブ</button></div>
+ <div class="company-list"><table><thead><tr><th>企業</th><th class="num">株価</th><th class="num">前月比</th><th class="num">年間配当率</th><th class="num">保有株</th><th>売買</th></tr></thead><tbody id="companies"></tbody></table></div>
+ <h3>💼 保有株式</h3><div class="portfolio"><table><thead><tr><th>企業</th><th class="num">株数</th><th class="num">評価額</th><th></th></tr></thead><tbody id="portfolio"></tbody></table></div>
+</section>
+<section class="panel">
+ <h2>🗓️ 月次ターン</h2>
+ <p class="note" id="durationStatus">投資終了目標：20年間（240か月）</p>
+ <p class="note">毎月5,000円が追加されます。追加資金は現金に入り、株式の購入や再投資に使えます。</p>
+ <div class="event" id="event"><strong>市場ニュース：</strong>ゲーム開始！企業を選んで株を購入しよう。</div>
+ <div class="actions"><button class="primary" id="advance">1か月進める</button><button class="secondary" id="exit">保有株を全売却して投資撤退</button><button class="secondary" id="reinvest">現金を再投資</button><button class="danger" id="reset">最初から</button></div>
+ <h3>🚨 暴落警報</h3><div id="alert" class="event">市場は通常の状態です。</div>
+ <h3>📋 月次レポート・取引履歴</h3><div class="history" id="history"><div class="muted note">まだ履歴はありません。</div></div>
+ <p class="note">投資撤退は保有株をすべて売却して現金化します。撤退後もゲームは続き、必要なら再投資できます。</p>
+</section></div>
+<p class="note" id="disclaimer" style="margin-top:16px">※学習用の架空シミュレーションです.企業・株価・イベントはすべて架空で、実際の金融市場とは連動しません。倒産した企業の株式価値は0円になります。</p>
+</div>
+</div><!-- /gameContent -->
+<script>
+(()=>{
+const initialCompanies=[
+["ネオリンク","テクノロジー",1250,0.018],["青空クラウド","テクノロジー",980,0.027],["ミライ半導体","テクノロジー",2100,0.012],
+["オービット宇宙","宇宙・航空",1750,0.021],["星間エンジン","宇宙・航空",860,0.036],["コスモ通信","宇宙・航空",1420,0.024],
+["みどり食品","食品",740,0.042],["北風飲料","食品",1120,0.033],["太陽ファーム","食品",630,0.045],
+["東都モビリティ","自動車",1880,0.015],["フロンティア電機","製造",1540,0.024],["匠ロボティクス","製造",2360,0.018],
+["さくらヘルス","医療",1320,0.03],["ライフケア研究所","医療",920,0.039],["新世代バイオ","医療",680,0.009],
+["みらい銀行","金融",1050,0.048],["つばさ保険","金融",890,0.036],["グリーン電力","エネルギー",1180,0.027]
+];
+let s;
+const $=id=>document.getElementById(id);
+const yen=n=>Math.round(n).toLocaleString("ja-JP")+"円";
+const signed=n=>(n>0?"+":n<0?"−":"")+yen(Math.abs(n));
+function fresh(username=""){s={month:0,durationYears:20,username:username.trim(),saveName:"マイセーブ",cash:100000,contributed:100000,companies:initialCompanies.map((c,i)=>({id:i,name:c[0],sector:c[1],price:c[2],prev:c[2],shares:0,alive:true,change:0,acquired:false,invested:false,dividendRate:c[3]||0.02})),history:[],alert:false,retired:false,dividends:0};}
+function holdingsValue(){return s.companies.reduce((a,c)=>a+c.shares*c.price,0)}
+function total(){return s.cash+holdingsValue()}
+function log(t){s.history.unshift({month:s.month,text:t});renderHistory()}
+function updateStats(){let p=total()-s.contributed;$("total").textContent=yen(total());$("cash").textContent=yen(s.cash);$("dividends").textContent=yen(s.dividends||0);$("profit").textContent=signed(p);$("profit").className="statvalue "+(p>=0?"up":"down");$("month").textContent=s.month?s.month+"か月目":"開始前";let years=s.durationYears||20,limit=years*12;$("durationStatus").textContent="投資終了目標："+years+"年間（"+limit+"か月） · 残り"+Math.max(0,limit-s.month)+"か月";$("advance").disabled=s.month>=limit;$("advance").textContent=s.month>=limit?"投資期間終了":"1か月進める";}
+function acquire(id){
+ let c=s.companies.find(x=>x.id===id);if(!c||!c.alive||c.acquired)return;
+ let cost=c.price*1000;
+ if(cost>s.cash){alert("買収資金が足りません。必要額："+yen(cost)+"（株価×1,000株相当）");return;}
+ if(!confirm(c.name+"を"+yen(cost)+"で買収しますか？買収後は子会社となり、株価の値動きが比較的安定します。"))return;
+ s.cash-=cost;c.acquired=true;log(c.name+"を"+yen(cost)+"で買収。子会社化しました。");render();
+}
+function buy(id,qty){if(s.month >= (s.durationYears||20)*12)return;let c=s.companies.find(x=>x.id===id);qty=Math.floor(Number(qty));if(!c||!c.alive||qty<1)return;let cost=c.price*qty;if(cost>s.cash){alert("現金が足りません。必要額："+yen(cost));return;}s.cash-=cost;c.shares+=qty;c.invested=true;log(c.name+"を"+qty+"株購入（"+yen(cost)+"）");render();}
+function sell(id,qty,all=false){if(s.month >= (s.durationYears||20)*12)return;let c=s.companies.find(x=>x.id===id);if(!c||c.shares<1)return;qty=all?c.shares:Math.min(c.shares,Math.floor(Number(qty)));if(qty<1)return;let proceeds=c.price*qty;c.shares-=qty;s.cash+=proceeds;log(c.name+"を"+qty+"株売却（"+yen(proceeds)+"）");render();}
+function renderCompanies(){
+ $("companies").innerHTML=s.companies.map(c=>`<tr><td><span class="company-name">${c.name}</span><br><span class="sector">${c.sector}</span> ${c.alive?"":'<span class="badge dead">倒産</span>'} ${c.acquired?'<span class="badge">買収済</span>':""}</td><td class="num">${yen(c.price)}</td><td class="num ${c.change>=0?"up":"down"}">${c.change>=0?"+":""}${(c.change*100).toFixed(1)}%</td><td class="num">${((c.dividendRate||0.02)*100).toFixed(1)}%</td><td class="num">${c.shares.toLocaleString("ja-JP")}</td><td>${c.alive?`<button data-buy="${c.id}">購入</button> <button class="secondary" data-sell="${c.id}">一部売却</button> <button class="danger" data-all="${c.id}">全売却</button> <button class="secondary" data-acquire="${c.id}">企業買収</button>`:"—"}</td></tr>`).join("");
+}
+function renderPortfolio(){$("portfolio").innerHTML=s.companies.filter(c=>c.shares>0).map(c=>`<tr><td>${c.name}${c.alive?"":' <span class="badge dead">倒産</span>'}</td><td class="num">${c.shares.toLocaleString("ja-JP")}</td><td class="num">${yen(c.shares*c.price)}</td><td><button class="secondary" data-all="${c.id}">全売却</button></td></tr>`).join("")||'<tr><td colspan="4" class="muted">保有株式はありません。</td></tr>';}
+function renderHistory(){$("history").innerHTML=s.history.slice(0,35).map(h=>`<div class="historyrow"><span>${h.month}か月目 · ${h.text}</span></div>`).join("")||'<div class="muted note">まだ履歴はありません。</div>';}
+function renderEndSummary(){
+ const finished=s.month >= (s.durationYears||20)*12;
+ $("resultScreen").hidden=!finished;
+ $("statsPanel").hidden=finished;
+ $("gameLayout").hidden=finished;
+ $("disclaimer").hidden=finished;
+ if(!finished)return;
+ const profit=total()-s.contributed;
+ $("finalProfit").textContent=signed(profit);
+ $("finalProfit").className="statvalue "+(profit>=0?"up":"down");
+ $("finalTotal").textContent=yen(total());
+ const invested=s.companies.filter(c=>c.invested||c.shares>0);
+ $("investedCompanies").innerHTML=invested.length?'<table><thead><tr><th>会社名</th><th class="num">現在の保有株数</th><th class="num">最終評価額</th><th>状況</th></tr></thead><tbody>'+
+ invested.map(c=>'<tr><td>'+c.name+'</td><td class="num">'+c.shares.toLocaleString("ja-JP")+'株</td><td class="num">'+yen(c.shares*c.price)+'</td><td>'+(c.alive?'投資履歴あり':'倒産')+'</td></tr>').join('')+
+ '</tbody></table>':'投資した会社はありません。';
+}
+function render(){updateStats();renderCompanies();renderPortfolio();renderHistory();renderEndSummary();$("playerNameDisplay").textContent=s.username||"";$("playerNameDisplay").hidden=!s.username;$("saveName").value=s.saveName||"マイセーブ";$("exit").disabled=holdingsValue()===0;$("reinvest").disabled=s.cash<1;}
+function marketStep(){
+ if(s.month >= (s.durationYears||20)*12){render();return;}
+ s.month++;s.cash+=5000;s.contributed+=5000;
+ let notes=[],crash=Math.random()<.09;
+ s.companies.forEach(c=>{if(!c.alive){c.change=0;return;}let r=(Math.random()-.47)*(c.acquired?.09:.16);if(crash)r-=Math.random()*(c.acquired?.09:.18);c.prev=c.price;c.price=Math.max(1,Math.round(c.price*(1+r)));c.change=c.price/c.prev-1;});
+ // Individual company bankruptcy and new-company entry
+ let active=s.companies.filter(c=>c.alive);
+ if(Math.random()<.035&&active.length>5){let c=active[Math.floor(Math.random()*active.length)];c.alive=false;c.price=0;c.change=-1;notes.push("【企業倒産】"+c.name+"が倒産。保有株の価値は0円になりました。");}
+ if(Math.random()<.24){let n=1;while(s.companies.some(c=>c.name==="新興企業"+(s.month)+"号"))n++;let names=["量子フォーカス","海洋テック","スマート物流","次世代素材","アグリネクスト","データウェーブ"];let name=names[Math.floor(Math.random()*names.length)]+ " "+s.month+"号";let id=Math.max(...s.companies.map(c=>c.id))+1;let ipoRate=[0.012,0.018,0.024,0.030,0.036,0.042][Math.floor(Math.random()*6)];s.companies.push({id,name,sector:"新興企業",price:Math.floor(500+Math.random()*1800),prev:1000,shares:0,alive:true,change:0,acquired:false,invested:false,dividendRate:ipoRate});notes.push("【新規上場】"+name+"が株式市場に上場しました。年間配当率："+(ipoRate*100).toFixed(1)+"%。");}
+ // 毎月、保有している存続企業から配当金を支払う（会社ごとの年間配当率を12分割）。
+ let monthlyDividend=0;
+ s.companies.forEach(c=>{
+  if(c.alive&&c.shares>0){
+   const payment=Math.floor(c.price*c.shares*(c.dividendRate||0.02)/12);
+   if(payment>0){s.cash+=payment;monthlyDividend+=payment;}
+  }
+ });
+ s.dividends=(s.dividends||0)+monthlyDividend;
+ if(monthlyDividend>0)notes.push("【配当金】保有株の配当金として"+yen(monthlyDividend)+"を受け取りました。");
+ s.alert=crash||s.companies.some(c=>c.change<=-.12);
+ if(crash)notes.unshift("【暴落】市場全体が急落しました。");
+ $("event").innerHTML="<strong>第"+s.month+"か月目：</strong>"+(notes.join("<br>")||"市場は通常の値動きでした。")+"<br>毎月の追加資金5,000円を現金に加えました。";
+ const falling=s.companies.filter(c=>c.change<=-.12);
+  $("alert").className="event "+(s.alert?"warning":"");
+  $("alert").innerHTML=s.alert
+   ?"<strong>⚠ 暴落警報：</strong>"+(crash?"市場全体が急落しました。":"")+
+    (falling.length?"<br><strong>大きく値下がりした会社：</strong><ul>"+falling.map(c=>"<li>"+c.name+"（"+(c.change*100).toFixed(1)+"%）</li>").join("")+"</ul>":"個別企業の大幅な下落はありません。")
+   :"市場は通常の状態です。";
+ log("月次更新。総資産："+yen(total()));render();
+}
+function exitAll(){if(s.month >= (s.durationYears||20)*12)return;if(!holdingsValue())return;if(!confirm("保有株をすべて売却して現金化します。実行しますか？"))return;s.companies.forEach(c=>{if(c.shares>0){s.cash+=c.shares*c.price;c.shares=0;}});s.retired=true;log("投資撤退：保有株をすべて売却しました。現金 "+yen(s.cash));render();$("event").innerHTML="<strong>投資撤退：</strong>保有株をすべて売却しました。現金からいつでも再投資できます。";}
+const SAVE_KEY="investorRoadGameSaveV5";
+function hasSave(){return !!localStorage.getItem(SAVE_KEY)||!!localStorage.getItem("investorRoadGameSaveV4");}
+function updateMenuSaveState(){
+ const exists=hasSave();
+ $("continueButton").disabled=!exists;
+ $("continueHint").textContent=exists?"保存データが見つかりました。続きから再開できます。":"まだセーブデータがありません。ゲーム内でセーブすると再開できます。";
+}
+function saveGame(){
+ try{
+  s.saveName=($("saveName").value||"マイセーブ").trim().slice(0,30)||"マイセーブ";
+  localStorage.setItem(SAVE_KEY,JSON.stringify(s));
+  $("event").innerHTML="<strong>セーブ完了：</strong>「"+s.saveName+"」として保存しました。";
+  updateMenuSaveState();
+ }catch(e){alert("セーブできませんでした。ブラウザの保存設定を確認してください。");}
+}
+function loadGame(){
+ try{
+  let raw=localStorage.getItem(SAVE_KEY)||localStorage.getItem("investorRoadGameSaveV4");
+  if(!raw){alert("セーブデータがありません。");updateMenuSaveState();return;}
+  let data=JSON.parse(raw);if(!data||!Array.isArray(data.companies)||typeof data.cash!=="number")throw new Error("invalid");
+  s=data;
+  if(![1,5,10,20].includes(Number(s.durationYears)))s.durationYears=20;
+  if(typeof s.dividends!=="number")s.dividends=0;
+  if(typeof s.username!=="string")s.username="";
+  if(typeof s.saveName!=="string")s.saveName="マイセーブ";
+  s.companies.forEach((c,i)=>{
+   if(typeof c.acquired!=="boolean")c.acquired=false;
+   if(typeof c.invested!=="boolean")c.invested=c.shares>0;
+   if(typeof c.dividendRate!=="number")c.dividendRate=initialCompanies[i]?.[3]||0.02;
+  });
+  $("menuScreen").hidden=true;$("startScreen").hidden=true;$("gameContent").hidden=false;
+  render();
+  $("event").innerHTML="<strong>ロード完了：</strong>「"+s.saveName+"」を再開しました。";
+  $("alert").className="event "+(s.alert?"warning":"");
+  $("alert").textContent=s.alert?"暴落警報が発生していたセーブデータです。":"市場は通常の状態です。";
+ }catch(e){alert("セーブデータを読み込めませんでした。");}
+}
+function reinvest(){if(s.month >= (s.durationYears||20)*12)return;if(s.cash<1)return;let alive=s.companies.filter(c=>c.alive);if(!alive.length)return;let budget=s.cash;let each=Math.floor(budget/alive.length);alive.forEach(c=>{let q=Math.floor(each/c.price);if(q>0){let cost=q*c.price;c.shares+=q;c.invested=true;s.cash-=cost;}});log("現金を現存企業へ均等に再投資しました。");s.retired=false;render();}
+$("companies").addEventListener("click",e=>{let b=e.target.closest("button");if(!b)return;let q=$("tradeQty").value;if(b.dataset.buy!==undefined)buy(Number(b.dataset.buy),q);if(b.dataset.sell!==undefined)sell(Number(b.dataset.sell),q);if(b.dataset.all!==undefined)sell(Number(b.dataset.all),0,true);if(b.dataset.acquire!==undefined)acquire(Number(b.dataset.acquire));});
+$("portfolio").addEventListener("click",e=>{let b=e.target.closest("button");if(b&&b.dataset.all!==undefined)sell(Number(b.dataset.all),0,true);});
+$("newGameButton").addEventListener("click",()=>{$("menuScreen").hidden=true;$("startScreen").hidden=false;});
+$("backToMenu").addEventListener("click",()=>{$("startScreen").hidden=true;$("menuScreen").hidden=false;});
+$("continueButton").addEventListener("click",loadGame);
+$("startGame").addEventListener("click",()=>{fresh($("playerName").value);s.durationYears=Number($("startDuration").value);$("startScreen").hidden=true;$("menuScreen").hidden=true;$("gameContent").hidden=false;$("event").innerHTML="<strong>市場ニュース：</strong>ゲーム開始！投資期間は"+s.durationYears+"年間です。企業を選んで株を購入しよう。";render();});
+ $("advance").addEventListener("click",marketStep);$("exit").addEventListener("click",exitAll);$("reinvest").addEventListener("click",reinvest);
+$("refresh").addEventListener("click",render);$("save").addEventListener("click",saveGame);
+function restartToDurationSelection(){
+ if(!confirm("最初からやり直しますか？投資期間の選択画面に戻ります。"))return;
+ fresh();$("gameContent").hidden=true;$("startScreen").hidden=true;$("menuScreen").hidden=false;$("startDuration").value="20";$("playerName").value="";
+ $("resultScreen").hidden=true;$("alert").className="event";$("alert").textContent="市場は通常の状態です。";updateMenuSaveState();
+}
+$("reset").addEventListener("click",restartToDurationSelection);
+$("restartFromResult").addEventListener("click",restartToDurationSelection);
+fresh();$("gameContent").hidden=true;$("startScreen").hidden=true;$("menuScreen").hidden=false;updateMenuSaveState();
+})();
+</script></body></html>
